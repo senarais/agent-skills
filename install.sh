@@ -1,13 +1,22 @@
 #!/usr/bin/env bash
-# agent-skills — install every plugin and skill in this setup into Claude Code.
+# agent-skills — install this skill setup into Claude Code, Codex, OpenCode, Gemini CLI, Cursor and 50+ other agents.
 #
 #   curl -fsSL https://raw.githubusercontent.com/senarais/agent-skills/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/senarais/agent-skills/main/install.sh | bash -s -- --agents codex,opencode
 #
-# Safe to re-run: already-installed items are skipped by their own installers.
-# DRY_RUN=1 prints the commands without running them.
-set -uo pipefail
+# Options:
+#   --agents a,b   agents to install to, as skills CLI names (claude-code, codex, opencode, gemini-cli, cursor, ...).
+#                  Default: every agent detected on this machine.
+#   --dry-run      print the commands without running them (same as DRY_RUN=1).
+#   -h, --help     show this help.
+#
+# Safe to re-run: every installer used here updates in place.
+# No `set -u`: bash 3.2 (macOS default) treats empty arrays as unbound.
+set -o pipefail
 
-# Plugin marketplaces (GitHub owner/repo or git URL). Each adds a catalog; plugins below install from them.
+# --- What gets installed ------------------------------------------------------------------------------------------
+
+# Claude Code: native plugins (skills + slash commands + subagents + hooks).
 # anti-slop and ECC use git URLs as their own docs do; Claude Code rejects re-adding a marketplace under a different source.
 MARKETPLACES=(
   anthropics/claude-plugins-official
@@ -20,8 +29,6 @@ MARKETPLACES=(
   helipodapp/mcp
   cuellarfr/design-skills
 )
-
-# Plugins as name@marketplace.
 PLUGINS=(
   superpowers@claude-plugins-official
   frontend-design@claude-plugins-official
@@ -37,6 +44,70 @@ PLUGINS=(
   design-skills@design-skills
 )
 
+# Every other agent: the same skills from the same repos, via the open Agent Skills CLI (https://github.com/vercel-labs/skills).
+SKILL_REPOS=(
+  obra/superpowers
+  https://github.com/anthropics/claude-plugins-official/tree/main/plugins/frontend-design
+  https://github.com/anthropics/claude-plugins-official/tree/main/plugins/mcp-server-dev
+  JuliusBrussee/caveman
+  DietrichGebert/ponytail
+  miqdadbadjuber/anti-slop
+  hugohe3/ppt-master
+  therealharpaljadeja/monskills
+  helipodapp/mcp
+  affaan-m/ECC
+  cuellarfr/design-skills
+)
+
+# Agent detection: "skills-CLI-name:config dir that proves it is installed" (same checks the skills CLI uses).
+CFG=${XDG_CONFIG_HOME:-$HOME/.config}
+KNOWN_AGENTS=(
+  "claude-code:$HOME/.claude"
+  "codex:${CODEX_HOME:-$HOME/.codex}"
+  "opencode:$CFG/opencode"
+  "gemini-cli:$HOME/.gemini"
+  "cursor:$HOME/.cursor"
+  "github-copilot:$HOME/.copilot"
+  "amp:$CFG/amp"
+  "droid:$HOME/.factory"
+  "cline:$HOME/.cline"
+  "kilo:$HOME/.kilocode"
+  "pi:$HOME/.pi/agent"
+  "warp:$HOME/.warp"
+  "zed:$CFG/zed"
+  "windsurf:$HOME/.codeium/windsurf"
+  "goose:$CFG/goose"
+  "kiro-cli:$HOME/.kiro"
+  "qwen-code:$HOME/.qwen"
+  "roo:$HOME/.roo"
+  "trae:$HOME/.trae"
+)
+# Agents that read the shared ~/.agents/skills folder themselves.
+UNIVERSAL=" codex opencode gemini-cli cursor github-copilot amp droid cline kilo pi warp zed "
+# graphify's own installer for agents that do not read ~/.agents/skills: "agent:graphify platform".
+GRAPHIFY_NATIVE=(claude-code:claude kiro-cli:kiro trae:trae hermes-agent:hermes devin:devin codebuddy:codebuddy)
+
+# --- Helpers ------------------------------------------------------------------------------------------------------
+
+usage() {
+  cat <<'EOF'
+Usage: install.sh [--agents a,b] [--dry-run]
+  --agents a,b   agents to install to, as skills CLI names (claude-code, codex, opencode, gemini-cli, cursor, ...).
+                 Default: every agent detected on this machine.
+  --dry-run      print the commands without running them (same as DRY_RUN=1).
+EOF
+}
+DRY_RUN=${DRY_RUN:-0}; AGENTS_ARG=""
+while [ $# -gt 0 ]; do
+  case $1 in
+    --agents) AGENTS_ARG=${2:-}; shift 2 ;;
+    --agents=*) AGENTS_ARG=${1#*=}; shift ;;
+    --dry-run) DRY_RUN=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
+  esac
+done
+
 ok=(); failed=(); skipped=()
 c() { [ -t 1 ] && printf '\033[%sm%s\033[0m' "$1" "$2" || printf '%s' "$2"; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -47,17 +118,28 @@ trap 'rm -f "$ERR"' EXIT
 run() {
   local label=$1; shift
   printf '%s %s\n' "$(c 36 '→')" "$label"
-  if [ "${DRY_RUN:-0}" = 1 ]; then printf '    %s\n' "$*"; ok+=("$label"); return; fi
+  if [ "$DRY_RUN" = 1 ]; then printf '    %s\n' "$*"; ok+=("$label"); return; fi
   if "$@" >/dev/null 2>"$ERR"; then
     ok+=("$label")
   else
     failed+=("$label"); tail -n 5 "$ERR" | sed 's/^/    /'
   fi
 }
-skip() { printf '%s %s (needs %s)\n' "$(c 33 '–')" "$1" "$2"; skipped+=("$1 — install $2 first"); }
+skip() { printf '%s %s (%s)\n' "$(c 33 '–')" "$1" "$2"; skipped+=("$1 — $2"); }
 
-if ! have claude; then
-  echo "Claude Code CLI not found. Install it first: https://docs.claude.com/en/docs/claude-code/setup" >&2
+# --- Pick agents --------------------------------------------------------------------------------------------------
+
+AGENTS=()
+if [ -n "$AGENTS_ARG" ]; then
+  IFS=', ' read -r -a AGENTS <<<"$AGENTS_ARG"
+else
+  for entry in "${KNOWN_AGENTS[@]}"; do
+    [ -d "${entry#*:}" ] && AGENTS+=("${entry%%:*}")
+  done
+  have claude && [[ " ${AGENTS[*]} " != *" claude-code "* ]] && AGENTS=(claude-code "${AGENTS[@]}")
+fi
+if [ ${#AGENTS[@]} -eq 0 ]; then
+  echo "No supported agent found. Pass one explicitly, e.g. --agents codex (see README for names)." >&2
   exit 1
 fi
 if ! have git; then
@@ -65,45 +147,85 @@ if ! have git; then
   exit 1
 fi
 
-echo "$(c 1 '1/3 Plugin marketplaces')"
-for m in "${MARKETPLACES[@]}"; do run "marketplace $m" claude plugin marketplace add "$m"; done
+CLAUDE=0; OTHERS=()
+for a in "${AGENTS[@]}"; do
+  if [ "$a" = claude-code ]; then CLAUDE=1; else OTHERS+=("$a"); fi
+done
+echo "Installing for: $(c 1 "${AGENTS[*]}")"
 
-echo "$(c 1 '2/3 Plugins')"
-for p in "${PLUGINS[@]}"; do run "plugin $p" claude plugin install "$p" --scope user; done
+# --- 1. Claude Code plugins ---------------------------------------------------------------------------------------
+
+echo "$(c 1 '1/3 Claude Code plugins')"
+if [ $CLAUDE = 0 ]; then
+  echo "  not selected"
+elif ! have claude; then
+  skip "Claude Code plugins" "needs the claude CLI: https://docs.claude.com/en/docs/claude-code/setup"
+else
+  for m in "${MARKETPLACES[@]}"; do run "marketplace $m" claude plugin marketplace add "$m"; done
+  for p in "${PLUGINS[@]}"; do run "plugin $p" claude plugin install "$p" --scope user; done
+fi
+
+# --- 2. Same skills for every other agent -------------------------------------------------------------------------
+
+echo "$(c 1 "2/3 Skills for ${OTHERS[*]:-other agents}")"
+if [ ${#OTHERS[@]} -eq 0 ]; then
+  echo "  no other agent selected"
+elif ! have npx; then
+  skip "skills for ${OTHERS[*]}" "needs Node.js (npx)"
+else
+  for r in "${SKILL_REPOS[@]}"; do
+    run "skills ${r#https://github.com/}" npx -y skills add "$r" --skill '*' -g -y -a "${OTHERS[@]}"
+  done
+fi
+
+# --- 3. Standalone skills (all selected agents) -------------------------------------------------------------------
 
 echo "$(c 1 '3/3 Standalone skills')"
-SKILLS_DIR="$HOME/.claude/skills"
-# shortcut: pinned to 91e1566, upstream HEAD has invalid SKILL.md YAML (duplicate "description" key, since 4ac7bc7);
-# switch back to `npx skills add dickwu/apple-design-skill` once upstream is fixed.
-if [ -e "$SKILLS_DIR/apple-design" ]; then
-  printf '%s skill apple-design (already installed)\n' "$(c 32 '✔')"; ok+=("skill apple-design")
-else
-  run "skill apple-design" sh -c 't=$(mktemp -d) && git clone -q https://github.com/dickwu/apple-design-skill "$t" \
-    && git -C "$t" checkout -q 91e1566 && rm -rf "$t/.git" && mkdir -p "$1" && mv "$t" "$1/apple-design"' _ "$SKILLS_DIR"
-fi
 if have npx; then
-  run "skill find-skills" npx -y skills add vercel-labs/skills -s find-skills -g -a claude-code -y
-  run "skill playwright"  npx -y skills add openai/skills -s playwright -g -a claude-code -y
+  # shortcut: pinned to 91e1566, upstream HEAD has invalid SKILL.md YAML (duplicate "description" key, since 4ac7bc7);
+  # switch to `npx skills add dickwu/apple-design-skill` once upstream is fixed.
+  run "skill apple-design" sh -c 't=$(mktemp -d) && git clone -q https://github.com/dickwu/apple-design-skill "$t" \
+    && git -C "$t" checkout -q 91e1566 && npx -y skills add "$t" -g -y -a "$@"; s=$?; rm -rf "$t"; exit $s' _ "${AGENTS[@]}"
+  run "skill find-skills" npx -y skills add vercel-labs/skills --skill find-skills -g -y -a "${AGENTS[@]}"
+  run "skill playwright"  npx -y skills add openai/skills --skill playwright -g -y -a "${AGENTS[@]}"
 else
-  skip "find-skills, playwright" "Node.js (npx)"
+  skip "apple-design, find-skills, playwright" "needs Node.js (npx)"
 fi
-if have npm; then
-  run "skill playwright-cli" sh -c 'npm install -g @playwright/cli@latest && "$(npm prefix -g)/bin/playwright-cli" install --skills --global'
+
+if have npm && have npx; then
+  run "skill playwright-cli" sh -c 'npm install -g @playwright/cli@latest \
+    && npx -y skills add microsoft/playwright-cli --skill playwright-cli -g -y -a "$@"' _ "${AGENTS[@]}"
 else
-  skip "playwright-cli" "Node.js (npm)"
+  skip "playwright-cli" "needs Node.js (npm)"
 fi
+
 if have uv; then
-  # Call tools by full path: a fresh uv install may not be on PATH until a new shell.
-  run "skill graphify" sh -c 'uv tool install --upgrade graphifyy && "$(uv tool dir --bin)/graphify" install --platform claude'
-  # Agent Reach ships from GitHub releases only; the PyPI package "agent-reach" is a different project.
-  run "skill agent-reach" sh -c 'uv tool install --upgrade https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip && "$(uv tool dir --bin)/agent-reach" setup'
+  # Full paths: a fresh uv install may not be on PATH until a new shell.
+  run "tool graphify" uv tool install --upgrade graphifyy
+  GRAPHIFY="$(uv tool dir --bin)/graphify"
+  # One shared copy for agents that read ~/.agents/skills; per-agent copies there would show up twice.
+  universal=0
+  for a in "${AGENTS[@]}"; do
+    [[ $UNIVERSAL == *" $a "* ]] && universal=1 && continue
+    platform=""
+    for e in "${GRAPHIFY_NATIVE[@]}"; do [ "${e%%:*}" = "$a" ] && platform=${e#*:}; done
+    if [ -n "$platform" ]; then run "skill graphify → $a" "$GRAPHIFY" install --platform "$platform"
+    else skip "skill graphify → $a" "graphify has no installer for $a"; fi
+  done
+  [ $universal = 1 ] && run "skill graphify → ~/.agents/skills" "$GRAPHIFY" install --platform agents
+  # Agent Reach links its skill into every agent it detects. Ships from GitHub releases only:
+  # the PyPI package "agent-reach" is a different project.
+  run "skill agent-reach" sh -c 'uv tool install --upgrade https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip \
+    && "$(uv tool dir --bin)/agent-reach" setup'
 else
-  skip "graphify, agent-reach" "uv (https://docs.astral.sh/uv/)"
+  skip "graphify, agent-reach" "needs uv: https://docs.astral.sh/uv/"
 fi
+
+# --- Summary ------------------------------------------------------------------------------------------------------
 
 echo
 echo "$(c 32 "✔ ${#ok[@]} done")  $(c 31 "✘ ${#failed[@]} failed")  $(c 33 "– ${#skipped[@]} skipped")"
 for f in "${failed[@]}";  do echo "  failed:  $f"; done
 for s in "${skipped[@]}"; do echo "  skipped: $s"; done
-echo "Restart Claude Code to load everything. Full list: https://github.com/senarais/agent-skills/blob/main/SKILLS.md"
+echo "Restart your agents to load the new skills. Full list: https://github.com/senarais/agent-skills/blob/main/SKILLS.md"
 [ ${#failed[@]} -eq 0 ]
