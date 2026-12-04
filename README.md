@@ -123,6 +123,15 @@ Installed into every selected agent.
 > - `monskills:wallet` installs only in Claude Code. Its upstream `SKILL.md` has YAML the skills CLI rejects, so other agents get the other 9 Monskills skills.
 > - graphify has no installer for Windsurf, Goose, Qwen Code or Roo Code; those agents get every skill except graphify.
 
+### Tokless
+
+[tokless](https://github.com/HoangP8/tokless) (MIT) is a CLI, not a skill. It wires token-saving tools into each agent's own config: [rtk](https://github.com/rtk-ai/rtk), [codegraph](https://github.com/colbymchenry/codegraph), [context-mode](https://github.com/mksglu/context-mode), [headroom](https://github.com/headroomlabs-ai/headroom), [projectmem](https://github.com/riponcm/projectmem) and the principles, caveman and ponytail rule blocks. `install.sh` downloads the latest release to `~/.local/bin/tokless` and runs `tokless --agents <selected>` with its default full tool set.
+
+It supports Claude Code, Codex, OpenCode, Cursor, GitHub Copilot, Amp, Droid, Cline, Kilo Code and Pi. Other selected agents are skipped for tokless only.
+
+> [!IMPORTANT]
+> The full set includes headroom, a local proxy (`127.0.0.1:8787`) that your agents' model traffic goes through, started at login. Turn it off with `tokless proxy down` and `tokless proxy autostart off`. To keep only some tools, run `tokless --tools rtk,codegraph,context-mode` (any subset of `rtk,caveman,ponytail,principles,codegraph,context-mode,headroom,projectmem`).
+
 ### Included with Claude Code (no install)
 
 These come with Claude Code or with your claude.ai account. `install.sh` does not touch them.
@@ -144,6 +153,7 @@ These come with Claude Code or with your claude.ai account. `install.sh` does no
 | [Node.js](https://nodejs.org/) 18+ | every agent except Claude Code; apple-design, find-skills, playwright, playwright-cli | [nodejs.org](https://nodejs.org/) or `nvm` |
 | [Claude Code](https://docs.claude.com/en/docs/claude-code/setup) | Claude Code plugins | `curl -fsSL https://claude.ai/install.sh \| bash` |
 | [uv](https://docs.astral.sh/uv/) | graphify, agent-reach | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+| [curl](https://curl.se/) | tokless (it installs the Node.js and uv its tools need) | your package manager |
 
 Only git is always required. If a tool is missing, the steps that need it are skipped and listed at the end.
 
@@ -188,6 +198,7 @@ Then **restart your agents** so they load the new skills.
 ```sh
 claude plugin list          # Claude Code: 12 plugins, all enabled
 npx skills ls -g            # every other agent: skills in ~/.agents/skills and the agents linked to them
+tokless doctor              # tokless: what is wired into each agent
 ```
 
 Inside an agent, type `/` (or `$` in Codex) to browse the installed skills.
@@ -247,6 +258,8 @@ npx skills remove -g --all                 # every skill installed with the skil
 ```
 
 graphify and agent-reach also install a CLI. Remove them with `graphify uninstall` and `uv tool uninstall graphifyy agent-reach`.
+
+`tokless uninstall` removes tokless's wiring and the tools it installed. Update it alone with `tokless update`.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
