@@ -18,6 +18,7 @@ Type `skill` = model-invoked skill (the agent loads it when relevant). Type `com
 - [ECC (Everything Claude Code)](#ecc-everything-claude-code) — 414
 - [Design Skills](#design-skills) — 10
 - [Standalone skills](#standalone-skills) — 6
+- [Tokless](#tokless) — CLI, not counted
 - [Anthropic account skills](#anthropic-account-skills) — 13 (no install)
 
 ## Superpowers
@@ -614,6 +615,19 @@ Installed into `~/.claude/skills/` by their own installers.
 | `/graphify` | [source](https://github.com/Graphify-Labs/graphify) | Use for any question about a codebase, its architecture, file relationships, or project content — especially when graphify-out/ exists, where the question should be treated as a … |
 | `/playwright` | [source](https://github.com/openai/skills/tree/main/skills/.curated/playwright) | Use when the task requires automating a real browser from the terminal (navigation, form filling, snapshots, screenshots, data extraction, UI-flow debugging) via `playwright-cli` … |
 | `/playwright-cli` | [source](https://github.com/microsoft/playwright-cli) | Automate browser interactions, test web pages and work with Playwright tests. |
+
+## Tokless
+
+CLI from [HoangP8/tokless](https://github.com/HoangP8/tokless). Wires token-saving tools into each agent's own config: [rtk](https://github.com/rtk-ai/rtk) (compresses command output), [codegraph](https://github.com/colbymchenry/codegraph) (`codegraph_explore`), [context-mode](https://github.com/mksglu/context-mode) (`ctx_*` sandbox tools), [headroom](https://github.com/headroomlabs-ai/headroom) (local prompt-compressing proxy), [projectmem](https://github.com/riponcm/projectmem) (per-project memory) and the principles, caveman and ponytail rule blocks. They run on their own once wired.
+
+| Command | What it does |
+|---|---|
+| `tokless` | Install and wire everything; safe to re-run |
+| `tokless doctor` | Show what is wired and warn about anything broken |
+| `tokless index` | Build the codegraph index for the current project |
+| `tokless proxy up \| down \| status` | Manage the headroom proxy |
+| `tokless update` | Update the CLI and its tools |
+| `tokless uninstall` | Remove all wiring and the tools tokless installed |
 
 ## Anthropic account skills
 

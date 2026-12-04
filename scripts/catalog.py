@@ -143,6 +143,23 @@ def main():
     parts.append("## Standalone skills\n\nInstalled into `~/.claude/skills/` by their own installers.\n\n"
                  + table(rows).replace("| Type |", "| Source |"))
 
+    # tokless ships no SKILL.md: it wires tools into each agent's config, so it is listed but not counted.
+    toc.append("- [Tokless](#tokless) — CLI, not counted")
+    parts.append("## Tokless\n\nCLI from [HoangP8/tokless](https://github.com/HoangP8/tokless). Wires token-saving "
+                 "tools into each agent's own config: [rtk](https://github.com/rtk-ai/rtk) (compresses command "
+                 "output), [codegraph](https://github.com/colbymchenry/codegraph) (`codegraph_explore`), "
+                 "[context-mode](https://github.com/mksglu/context-mode) (`ctx_*` sandbox tools), "
+                 "[headroom](https://github.com/headroomlabs-ai/headroom) (local prompt-compressing proxy), "
+                 "[projectmem](https://github.com/riponcm/projectmem) (per-project memory) and the principles, "
+                 "caveman and ponytail rule blocks. They run on their own once wired.\n\n"
+                 "| Command | What it does |\n|---|---|\n"
+                 "| `tokless` | Install and wire everything; safe to re-run |\n"
+                 "| `tokless doctor` | Show what is wired and warn about anything broken |\n"
+                 "| `tokless index` | Build the codegraph index for the current project |\n"
+                 "| `tokless proxy up \\| down \\| status` | Manage the headroom proxy |\n"
+                 "| `tokless update` | Update the CLI and its tools |\n"
+                 "| `tokless uninstall` | Remove all wiring and the tools tokless installed |")
+
     synced = glob.glob(os.path.join(CLAUDE, "skills", "synced", "*", "*", "SKILL.md"))
     rows = sorted((f"/anthropic-skills:{frontmatter(f)[0] or os.path.basename(os.path.dirname(f))}",
                    "account", frontmatter(f)[1]) for f in synced)
