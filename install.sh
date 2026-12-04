@@ -221,6 +221,35 @@ else
   skip "graphify, agent-reach" "needs uv: https://docs.astral.sh/uv/"
 fi
 
+# tokless wires token-saving tools (rtk, codegraph, context-mode, headroom, projectmem, rule blocks) into each
+# agent's own config. Its agent ids differ from the skills CLI names; agents it does not know are skipped.
+TOKLESS_IDS=(claude-code:claude codex:codex opencode:opencode cursor:cursor github-copilot:copilot amp:amp
+  droid:droid cline:cline kilo:kilo pi:pi)
+tk=()
+for a in "${AGENTS[@]}"; do
+  id=""
+  for e in "${TOKLESS_IDS[@]}"; do [ "${e%%:*}" = "$a" ] && id=${e#*:}; done
+  if [ -n "$id" ]; then tk+=("$id"); else skip "tokless → $a" "tokless does not support $a"; fi
+done
+if [ ${#tk[@]} -eq 0 ]; then
+  :
+elif ! have curl; then
+  skip "tool tokless" "needs curl"
+else
+  # Not upstream's install.sh: it runs tokless on every detected agent, ignoring --agents.
+  # Same download it does; a binary already present self-updates when it runs.
+  # </dev/null: under `curl | bash`, stdin is this script; non-TTY also makes tokless take its default, the full tool set.
+  run "tool tokless → $(IFS=,; echo "${tk[*]}")" sh -c 'bin=$(command -v tokless || echo "$HOME/.local/bin/tokless")
+    if [ ! -x "$bin" ]; then
+      case $(uname -s) in Linux) os=linux ;; Darwin) os=darwin ;; *) echo "tokless: unsupported OS" >&2; exit 1 ;; esac
+      case $(uname -m) in x86_64|amd64) arch=x64 ;; arm64|aarch64) arch=arm64 ;; *) echo "tokless: unsupported CPU" >&2; exit 1 ;; esac
+      mkdir -p "$HOME/.local/bin" && curl -fsSL -o "$bin.tmp" \
+        "https://github.com/HoangP8/tokless/releases/latest/download/tokless-$os-$arch" \
+        && chmod 0755 "$bin.tmp" && mv "$bin.tmp" "$bin" || { rm -f "$bin.tmp"; exit 1; }
+    fi
+    "$bin" --agents "$1" </dev/null' _ "$(IFS=,; echo "${tk[*]}")"
+fi
+
 # --- Summary ------------------------------------------------------------------------------------------------------
 
 echo
