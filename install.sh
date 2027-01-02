@@ -29,6 +29,8 @@ MARKETPLACES=(
   therealharpaljadeja/monskills
   helipodapp/mcp
   cuellarfr/design-skills
+  heydamir/unslop
+  alchaincyf/huashu-design
 )
 PLUGINS=(
   superpowers@claude-plugins-official
@@ -43,6 +45,8 @@ PLUGINS=(
   helipod@mcp
   ecc@ecc
   design-skills@design-skills
+  unslop@heydamir
+  huashu-design@huashu-design
 )
 
 # Every other agent: the same skills from the same repos, via the open Agent Skills CLI (https://github.com/vercel-labs/skills).
@@ -58,6 +62,8 @@ SKILL_REPOS=(
   helipodapp/mcp
   affaan-m/ECC
   cuellarfr/design-skills
+  heydamir/unslop
+  alchaincyf/huashu-design
 )
 
 # Agent detection: "skills-CLI-name:config dir that proves it is installed" (same checks the skills CLI uses).
@@ -191,10 +197,13 @@ if have npx; then
   # switch to `npx skills add dickwu/apple-design-skill` once upstream is fixed.
   run "skill apple-design" sh -c 't=$(mktemp -d) && git clone -q https://github.com/dickwu/apple-design-skill "$t" \
     && git -C "$t" checkout -q 91e1566 && npx -y skills add "$t" -g -y -a "$@"; s=$?; rm -rf "$t"; exit $s' _ "${AGENTS[@]}"
+  # impeccable: skill only, also in Claude Code. Its plugin adds a hook that runs a downloaded binary at session start,
+  # after every file edit and at the end of each turn, outside the agent's permission prompts. See "Impeccable" in the README.
+  run "skill impeccable"  npx -y skills add pbakaus/impeccable --skill impeccable -g -y -a "${AGENTS[@]}"
   run "skill find-skills" npx -y skills add vercel-labs/skills --skill find-skills -g -y -a "${AGENTS[@]}"
   run "skill playwright"  npx -y skills add openai/skills --skill playwright -g -y -a "${AGENTS[@]}"
 else
-  skip "apple-design, find-skills, playwright" "needs Node.js (npx)"
+  skip "apple-design, impeccable, find-skills, playwright" "needs Node.js (npx)"
 fi
 
 if have npm && have npx; then

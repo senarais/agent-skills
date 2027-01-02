@@ -6,7 +6,7 @@
 
 **My whole AI agent skill setup, installed with one command, into any agent.**
 
-500+ skills and slash commands from 16 open-source projects, for Claude Code, Codex, OpenCode, Gemini CLI, Cursor, GitHub Copilot and 50+ other agents. Nothing is copied here: every skill installs from its original source, so you always get upstream updates.
+500+ skills and slash commands from 19 open-source projects, for Claude Code, Codex, OpenCode, Gemini CLI, Cursor, GitHub Copilot and 50+ other agents. Nothing is copied here: every skill installs from its original source, so you always get upstream updates.
 
 [![Agents](https://img.shields.io/badge/agents-Claude_Code_%7C_Codex_%7C_OpenCode_%7C_Gemini_%7C_50%2B-D97757?style=flat-square)](#supported-agents)
 [![Skills](https://img.shields.io/badge/skills_%2B_commands-500%2B-2ea44f?style=flat-square)](SKILLS.md)
@@ -106,8 +106,10 @@ Claude Code installs these as plugins (`claude plugin install <plugin>@<marketpl
 | **Helipod** | Deploy apps, databases, domains, email and VPS on Helipod | 10 | [helipodapp/mcp](https://github.com/helipodapp/mcp) | MIT |
 | **ECC** | Huge harness: language reviewers, build fixers, TDD, security, research, ops and 70+ subagents | 415 | [affaan-m/ECC](https://github.com/affaan-m/ECC) | MIT |
 | **Design Skills** | UX research, critique, accessibility, journey maps, design systems, UX writing | 10 | [cuellarfr/design-skills](https://github.com/cuellarfr/design-skills) | MIT |
+| **Unslop** | Turns AI-looking UI into a design with its own character: direction first, then spacing, color, icons, copy, type, layout and motion. By Damir Sokolovsky | 1 | [heydamir/unslop](https://github.com/heydamir/unslop) | CC BY 4.0 |
+| **Huashu Design** | High-fidelity prototypes, landing pages, slides, animations and infographics, starting from three directions to pick from (instructions are in Chinese) | 1 | [alchaincyf/huashu-design](https://github.com/alchaincyf/huashu-design) | MIT, demo stickers PolyForm Shield |
 
-*Entries* counts what Claude Code shows: skills plus slash commands. With the standalone skills below that makes 509, counted on a fresh install on 27 December 2026; upstream projects add and remove some over time. Other agents get the skills only (421 in Codex on that install). Slash commands, subagents and hooks are Claude Code plugin features.
+*Entries* counts what Claude Code shows: skills plus slash commands. With the standalone skills below that makes 512: 509 on a fresh install on 27 December 2026, plus Unslop, Huashu Design and Impeccable, added on 2 January 2027. Upstream projects add and remove some over time. Other agents get the skills only (421 in Codex on the December install, before those three). Slash commands, subagents and hooks are Claude Code plugin features.
 
 ### Standalone skills
 
@@ -116,6 +118,7 @@ Installed into every selected agent.
 | Skill | What it does | Installed with | Source | License |
 |---|---|---|---|---|
 | **apple-design** | UI/UX review grounded in Apple's Human Interface Guidelines | `git clone` + `npx skills add` (pinned, see note) | [dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill) | see repo |
+| **impeccable** | Designs, critiques, audits and polishes frontends, with 20+ sub-commands | `npx skills add` (skill only, see [Impeccable](#impeccable-skill-only)) | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 |
 | **find-skills** | Finds and installs more skills on request | `npx skills add` | [vercel-labs/skills](https://github.com/vercel-labs/skills) | MIT |
 | **playwright** | Drives a real browser from the terminal | `npx skills add` | [openai/skills](https://github.com/openai/skills/tree/main/skills/.curated/playwright) | see repo |
 | **playwright-cli** | Browser automation and Playwright tests via `playwright-cli` | `npm` + `npx skills add` | [microsoft/playwright-cli](https://github.com/microsoft/playwright-cli) | Apache-2.0 |
@@ -127,6 +130,19 @@ Installed into every selected agent.
 > - `apple-design` is pinned to commit [`91e1566`](https://github.com/dickwu/apple-design-skill/commit/91e1566). The latest upstream `SKILL.md` has a duplicate `description` key, and the skills CLI rejects it.
 > - `monskills:wallet` installs only in Claude Code. Its upstream `SKILL.md` has YAML the skills CLI rejects, so other agents get the other 9 Monskills skills.
 > - graphify has no installer for Windsurf, Goose, Qwen Code or Roo Code; those agents get every skill except graphify.
+
+### Impeccable (skill only)
+
+[Impeccable](https://github.com/pbakaus/impeccable) also ships as a Claude Code plugin with a design hook. `install.sh` installs the skill without that hook, because the hook runs on its own at session start, after every file edit and at the end of each turn, outside the agent's permission prompts.
+
+What the skill itself does on your machine:
+
+- **Engine download.** The first time the agent uses it, the skill's launcher downloads a binary from Impeccable's GitHub releases to `~/.impeccable/bin` and checks it against the checksums shipped with the skill. Without the binary, the skill falls back to its written guidance.
+- **Visual directions.** For a new design it fetches a set of directions from impeccable.style. Impeccable's README says it asks once before anything is fetched or sent. If you agree to share, it also records anonymously which directions were shown and which one you picked.
+- **Update check.** It also looks for a new version once a day.
+- **Turning it off.** `npx impeccable telemetry off` or `DO_NOT_TRACK=1` stops the sharing, `IMPECCABLE_NO_UPDATE_CHECK=1` stops the update check, and `IMPECCABLE_OFFLINE=1` stops all of its network use.
+
+To add the hook, run `npx impeccable install` and accept it when asked.
 
 ### Tokless (optional)
 
@@ -163,7 +179,7 @@ These come with Claude Code or with your claude.ai account. `install.sh` does no
 | Tool | Needed for | Install |
 |---|---|---|
 | [git](https://git-scm.com/downloads) | everything | your package manager |
-| [Node.js](https://nodejs.org/) 18+ | every agent except Claude Code; apple-design, find-skills, playwright, playwright-cli | [nodejs.org](https://nodejs.org/) or `nvm` |
+| [Node.js](https://nodejs.org/) 18+ | every agent except Claude Code; apple-design, impeccable, find-skills, playwright, playwright-cli | [nodejs.org](https://nodejs.org/) or `nvm` |
 | [Claude Code](https://docs.claude.com/en/docs/claude-code/setup) | Claude Code plugins | `curl -fsSL https://claude.ai/install.sh \| bash` |
 | [uv](https://docs.astral.sh/uv/) | graphify, agent-reach | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
 | [curl](https://curl.se/) | the one-line install; tokless, if you add it (it installs the Node.js and uv its tools need) | your package manager |
@@ -210,7 +226,7 @@ Then **restart your agents** so they load the new skills.
 ### Verify
 
 ```sh
-claude plugin list          # Claude Code: 12 plugins, all enabled
+claude plugin list          # Claude Code: 14 plugins, all enabled
 npx skills ls -g            # every other agent: skills in ~/.agents/skills and the agents linked to them
 tokless doctor              # only if you used --with-tokless: what is wired into each agent
 ```
@@ -231,6 +247,8 @@ Most skills load on their own when the task fits. You can also call one by name.
 /caveman:caveman                  switch to terse replies
 /ponytail:ponytail-audit          audit the whole repo
 /design-skills:design-critique    critique a screen or mockup
+/unslop:unslop                    give an AI-looking UI its own character
+/impeccable audit                 check a page for design problems
 /graphify .                       build a knowledge graph of this folder
 ```
 
@@ -271,7 +289,7 @@ npx skills remove -g --skill brainstorming # one skill from every other agent
 npx skills remove -g --all                 # every skill installed with the skills CLI
 ```
 
-graphify and agent-reach also install a CLI. Remove them with `graphify uninstall` and `uv tool uninstall graphifyy agent-reach`.
+graphify and agent-reach also install a CLI, and impeccable keeps its engine in `~/.impeccable`. Remove the first two with `graphify uninstall` and `uv tool uninstall graphifyy agent-reach`, and delete that folder for the third.
 
 If you installed tokless, with `--with-tokless` or with an older version of `install.sh` that included it, `tokless uninstall` removes its wiring and the tools it installed. Update it alone with `tokless update`; re-running `install.sh` without `--with-tokless` leaves it as it is.
 

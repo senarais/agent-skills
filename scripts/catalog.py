@@ -29,6 +29,8 @@ PLUGINS = {
     "helipod@mcp": ("Helipod", "https://github.com/helipodapp/mcp"),
     "ecc@ecc": ("ECC (Everything Claude Code)", "https://github.com/affaan-m/ECC"),
     "design-skills@design-skills": ("Design Skills", "https://github.com/cuellarfr/design-skills"),
+    "unslop@heydamir": ("Unslop", "https://github.com/heydamir/unslop"),
+    "huashu-design@huashu-design": ("Huashu Design", "https://github.com/alchaincyf/huashu-design"),
 }
 
 # Standalone skill dir name -> upstream URL.
@@ -37,6 +39,7 @@ STANDALONE = {
     "apple-design": "https://github.com/dickwu/apple-design-skill",
     "find-skills": "https://github.com/vercel-labs/skills/tree/main/skills/find-skills",
     "graphify": "https://github.com/Graphify-Labs/graphify",
+    "impeccable": "https://github.com/pbakaus/impeccable",
     "playwright": "https://github.com/openai/skills/tree/main/skills/.curated/playwright",
     "playwright-cli": "https://github.com/microsoft/playwright-cli",
 }
