@@ -28,6 +28,9 @@ PLUGINS = {
     "monskills@monskills": ("Monskills (Monad)", "https://github.com/therealharpaljadeja/monskills"),
     "helipod@mcp": ("Helipod", "https://github.com/helipodapp/mcp"),
     "ecc@ecc": ("ECC (Everything Claude Code)", "https://github.com/affaan-m/ECC"),
+    "design-skills@design-skills": ("Design Skills", "https://github.com/cuellarfr/design-skills"),
+    "unslop@heydamir": ("Unslop", "https://github.com/heydamir/unslop"),
+    "huashu-design@huashu-design": ("Huashu Design", "https://github.com/alchaincyf/huashu-design"),
 }
 
 # Standalone skill dir name -> upstream URL.
@@ -36,9 +39,12 @@ STANDALONE = {
     "apple-design": "https://github.com/dickwu/apple-design-skill",
     "find-skills": "https://github.com/vercel-labs/skills/tree/main/skills/find-skills",
     "graphify": "https://github.com/Graphify-Labs/graphify",
+    "impeccable": "https://github.com/pbakaus/impeccable",
     "playwright": "https://github.com/openai/skills/tree/main/skills/.curated/playwright",
     "playwright-cli": "https://github.com/microsoft/playwright-cli",
 }
+
+SYNCED_DESIGN = glob.glob(os.path.join(CLAUDE, "plugins", "synced", "*", "*", ".claude-plugin", "plugin.json"))
 
 
 def frontmatter(path):
@@ -110,6 +116,8 @@ def main():
 
     for pid, (title, url) in PLUGINS.items():
         if pid not in registry:
+            if pid.startswith("design-skills@") and SYNCED_DESIGN:
+                continue  # listed below from the claude.ai-synced copy
             print(f"warning: {pid} not installed, skipped", file=sys.stderr)
             continue
         rec = registry[pid][0]
@@ -122,8 +130,8 @@ def main():
             body = f"<details>\n<summary>Show all {len(rows)} entries</summary>\n\n{body}\n\n</details>"
         parts.append(f"## {title}\n\nPlugin `{pid}` · v{rec['version']} · [source]({url})\n\n{body}")
 
-    # claude.ai account plugin (design-skills) is synced, not in the registry.
-    for d in glob.glob(os.path.join(CLAUDE, "plugins", "synced", "*", "*", ".claude-plugin", "plugin.json")):
+    # design-skills can also come from a claude.ai account: then it is synced, not in the registry.
+    for d in SYNCED_DESIGN if "design-skills@design-skills" not in registry else []:
         meta = json.load(open(d))
         rows = plugin_entries(os.path.dirname(os.path.dirname(d)), meta["name"])
         total += len(rows)
@@ -144,8 +152,8 @@ def main():
                  + table(rows).replace("| Type |", "| Source |"))
 
     # tokless ships no SKILL.md: it wires tools into each agent's config, so it is listed but not counted.
-    toc.append("- [Tokless](#tokless) — CLI, not counted")
-    parts.append("## Tokless\n\nCLI from [HoangP8/tokless](https://github.com/HoangP8/tokless). Wires token-saving "
+    toc.append("- [Tokless](#tokless) — optional CLI, not counted")
+    parts.append("## Tokless\n\nOptional: only installed with `install.sh --with-tokless`. CLI from [HoangP8/tokless](https://github.com/HoangP8/tokless). Wires token-saving "
                  "tools into each agent's own config: [rtk](https://github.com/rtk-ai/rtk) (compresses command "
                  "output), [codegraph](https://github.com/colbymchenry/codegraph) (`codegraph_explore`), "
                  "[context-mode](https://github.com/mksglu/context-mode) (`ctx_*` sandbox tools), "

@@ -6,14 +6,18 @@
 
 **My whole AI agent skill setup, installed with one command, into any agent.**
 
-400+ skills from 16 open-source projects, for Claude Code, Codex, OpenCode, Gemini CLI, Cursor, GitHub Copilot and 50+ other agents. Nothing is copied here: every skill installs from its original source, so you always get upstream updates.
+500+ skills and slash commands from 19 open-source projects, for Claude Code, Codex, OpenCode, Gemini CLI, Cursor, GitHub Copilot and 50+ other agents. Nothing is copied here: every skill installs from its original source, so you always get upstream updates.
 
 [![Agents](https://img.shields.io/badge/agents-Claude_Code_%7C_Codex_%7C_OpenCode_%7C_Gemini_%7C_50%2B-D97757?style=flat-square)](#supported-agents)
-[![Skills](https://img.shields.io/badge/skills_%2B_commands-506-2ea44f?style=flat-square)](SKILLS.md)
+[![Skills](https://img.shields.io/badge/skills_%2B_commands-500%2B-2ea44f?style=flat-square)](SKILLS.md)
 [![Platform](https://img.shields.io/badge/platform-macOS_%7C_Linux_%7C_WSL-555?style=flat-square)](#prerequisites)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
 [**Install**](#installation) · [**Full skill list**](SKILLS.md) · [**Sources**](#whats-inside) · [**Agents**](#supported-agents) · [**Report a problem**](https://github.com/senarais/agent-skills/issues)
+
+<img src="assets/demo.gif" alt="Terminal recording: install.sh sets up Claude Code and Codex with 40 steps done and none failed, then lists 12 enabled Claude Code plugins and 421 Codex skills" width="820">
+
+<sub>A real install into Claude Code and Codex on an empty home folder, sped up 8 times. It took 73 seconds.</sub>
 
 </div>
 
@@ -44,6 +48,7 @@ Setting up a coding agent on a new laptop means hunting down a dozen marketplace
 - **Native where it counts.** Claude Code gets the real plugins, with slash commands, subagents and hooks. Every other agent gets the same skills through the open [Agent Skills CLI](https://github.com/vercel-labs/skills).
 - **Safe to re-run.** Every installer used here updates in place. One failed step never stops the rest; you get a summary at the end.
 - **Always from the source.** No vendored copies, no stale forks.
+- **Token saver is opt-in.** [tokless](#tokless-optional) routes your agents' model traffic through a local proxy, so it is off unless you ask for it.
 - **Documented.** [`SKILLS.md`](SKILLS.md) lists every skill and command with what it does and a link to its source.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -94,15 +99,17 @@ Claude Code installs these as plugins (`claude plugin install <plugin>@<marketpl
 | **MCP Server Dev** | Build MCP servers, MCP apps and MCPB bundles | 3 | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/mcp-server-dev) | Apache-2.0 |
 | **gopls LSP** | Go language server for code intelligence (Claude Code only, no skills; needs `gopls`) | — | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/gopls-lsp) | Apache-2.0 |
 | **Caveman** | Terse response modes that cut output tokens, plus commit, review and refactor helpers | 23 | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) | Apache-2.0 |
-| **Ponytail** | "Lazy senior dev" mode: smallest complete change, audits, debt ledger | 6 | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | MIT |
-| **Anti-Slop** | Filters generic AI output in code, UI, copy and mobile layouts | 6 | [miqdadbadjuber/anti-slop](https://github.com/miqdadbadjuber/anti-slop) | MIT |
+| **Ponytail** | "Lazy senior dev" mode: smallest complete change, audits, debt ledger | 7 | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | MIT |
+| **Anti-Slop** | Filters generic AI output in code, UI, copy and mobile layouts | 7 | [miqdadbadjuber/anti-slop](https://github.com/miqdadbadjuber/anti-slop) | MIT |
 | **PPT Master** | Generates editable native PowerPoint decks from documents or topics | 1 | [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master) | MIT |
 | **Monskills** | Building and deploying apps on the Monad blockchain | 11 | [therealharpaljadeja/monskills](https://github.com/therealharpaljadeja/monskills) | see repo |
 | **Helipod** | Deploy apps, databases, domains, email and VPS on Helipod | 10 | [helipodapp/mcp](https://github.com/helipodapp/mcp) | MIT |
-| **ECC** | Huge harness: language reviewers, build fixers, TDD, security, research, ops and 70+ subagents | 414 | [affaan-m/ECC](https://github.com/affaan-m/ECC) | MIT |
+| **ECC** | Huge harness: language reviewers, build fixers, TDD, security, research, ops and 70+ subagents | 415 | [affaan-m/ECC](https://github.com/affaan-m/ECC) | MIT |
 | **Design Skills** | UX research, critique, accessibility, journey maps, design systems, UX writing | 10 | [cuellarfr/design-skills](https://github.com/cuellarfr/design-skills) | MIT |
+| **Unslop** | Turns AI-looking UI into a design with its own character: direction first, then spacing, color, icons, copy, type, layout and motion. By Damir Sokolovsky | 1 | [heydamir/unslop](https://github.com/heydamir/unslop) | CC BY 4.0 |
+| **Huashu Design** | High-fidelity prototypes, landing pages, slides, animations and infographics, starting from three directions to pick from (instructions are in Chinese) | 1 | [alchaincyf/huashu-design](https://github.com/alchaincyf/huashu-design) | MIT, demo stickers PolyForm Shield |
 
-*Entries* counts what Claude Code shows: skills plus slash commands. Other agents get the skills only (412 of them). Slash commands, subagents and hooks are Claude Code plugin features.
+*Entries* counts what Claude Code shows: skills plus slash commands. With the standalone skills below that makes 512: 509 on a fresh install on 27 December 2026, plus Unslop, Huashu Design and Impeccable, added on 2 January 2027. Upstream projects add and remove some over time. Other agents get the skills only (421 in Codex on the December install, before those three). Slash commands, subagents and hooks are Claude Code plugin features.
 
 ### Standalone skills
 
@@ -111,6 +118,7 @@ Installed into every selected agent.
 | Skill | What it does | Installed with | Source | License |
 |---|---|---|---|---|
 | **apple-design** | UI/UX review grounded in Apple's Human Interface Guidelines | `git clone` + `npx skills add` (pinned, see note) | [dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill) | see repo |
+| **impeccable** | Designs, critiques, audits and polishes frontends, with 20+ sub-commands | `npx skills add` (skill only, see [Impeccable](#impeccable-skill-only)) | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 |
 | **find-skills** | Finds and installs more skills on request | `npx skills add` | [vercel-labs/skills](https://github.com/vercel-labs/skills) | MIT |
 | **playwright** | Drives a real browser from the terminal | `npx skills add` | [openai/skills](https://github.com/openai/skills/tree/main/skills/.curated/playwright) | see repo |
 | **playwright-cli** | Browser automation and Playwright tests via `playwright-cli` | `npm` + `npx skills add` | [microsoft/playwright-cli](https://github.com/microsoft/playwright-cli) | Apache-2.0 |
@@ -123,14 +131,35 @@ Installed into every selected agent.
 > - `monskills:wallet` installs only in Claude Code. Its upstream `SKILL.md` has YAML the skills CLI rejects, so other agents get the other 9 Monskills skills.
 > - graphify has no installer for Windsurf, Goose, Qwen Code or Roo Code; those agents get every skill except graphify.
 
-### Tokless
+### Impeccable (skill only)
 
-[tokless](https://github.com/HoangP8/tokless) (MIT) is a CLI, not a skill. It wires token-saving tools into each agent's own config: [rtk](https://github.com/rtk-ai/rtk), [codegraph](https://github.com/colbymchenry/codegraph), [context-mode](https://github.com/mksglu/context-mode), [headroom](https://github.com/headroomlabs-ai/headroom), [projectmem](https://github.com/riponcm/projectmem) and the principles, caveman and ponytail rule blocks. `install.sh` downloads the latest release to `~/.local/bin/tokless` and runs `tokless --agents <selected>` with its default full tool set.
+[Impeccable](https://github.com/pbakaus/impeccable) also ships as a Claude Code plugin with a design hook. `install.sh` installs the skill without that hook, because the hook runs on its own at session start, after every file edit and at the end of each turn, outside the agent's permission prompts.
+
+What the skill itself does on your machine:
+
+- **Engine download.** The first time the agent uses it, the skill's launcher downloads a binary from Impeccable's GitHub releases to `~/.impeccable/bin` and checks it against the checksums shipped with the skill. Without the binary, the skill falls back to its written guidance.
+- **Visual directions.** For a new design it fetches a set of directions from impeccable.style. Impeccable's README says it asks once before anything is fetched or sent. If you agree to share, it also records anonymously which directions were shown and which one you picked.
+- **Update check.** It also looks for a new version once a day.
+- **Turning it off.** `npx impeccable telemetry off` or `DO_NOT_TRACK=1` stops the sharing, `IMPECCABLE_NO_UPDATE_CHECK=1` stops the update check, and `IMPECCABLE_OFFLINE=1` stops all of its network use.
+
+To add the hook, run `npx impeccable install` and accept it when asked.
+
+### Tokless (optional)
+
+[tokless](https://github.com/HoangP8/tokless) (MIT) is a CLI, not a skill. It wires token-saving tools into each agent's own config: [rtk](https://github.com/rtk-ai/rtk), [codegraph](https://github.com/colbymchenry/codegraph), [context-mode](https://github.com/mksglu/context-mode), [headroom](https://github.com/headroomlabs-ai/headroom), [projectmem](https://github.com/riponcm/projectmem) and the principles, caveman and ponytail rule blocks.
+
+It is **not installed by default**, because it changes how your agents run. Add `--with-tokless` to include it:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/senarais/agent-skills/main/install.sh | bash -s -- --with-tokless
+```
+
+That downloads the latest release to `~/.local/bin/tokless` and runs `tokless --agents <selected>` with its default full tool set.
 
 It supports Claude Code, Codex, OpenCode, Cursor, GitHub Copilot, Amp, Droid, Cline, Kilo Code and Pi. Other selected agents are skipped for tokless only.
 
 > [!IMPORTANT]
-> The full set includes headroom, a local proxy (`127.0.0.1:8787`) that your agents' model traffic goes through, started at login. Turn it off with `tokless proxy down` and `tokless proxy autostart off`. To keep only some tools, run `tokless --tools rtk,codegraph,context-mode` (any subset of `rtk,caveman,ponytail,principles,codegraph,context-mode,headroom,projectmem`).
+> That full set includes headroom, a local proxy (`127.0.0.1:8787`) that your agents' model traffic goes through, started at login. Turn it off with `tokless proxy down` and `tokless proxy autostart off`. To keep only some tools, run `tokless --tools rtk,codegraph,context-mode` (any subset of `rtk,caveman,ponytail,principles,codegraph,context-mode,headroom,projectmem`).
 
 ### Included with Claude Code (no install)
 
@@ -150,10 +179,10 @@ These come with Claude Code or with your claude.ai account. `install.sh` does no
 | Tool | Needed for | Install |
 |---|---|---|
 | [git](https://git-scm.com/downloads) | everything | your package manager |
-| [Node.js](https://nodejs.org/) 18+ | every agent except Claude Code; apple-design, find-skills, playwright, playwright-cli | [nodejs.org](https://nodejs.org/) or `nvm` |
+| [Node.js](https://nodejs.org/) 18+ | every agent except Claude Code; apple-design, impeccable, find-skills, playwright, playwright-cli | [nodejs.org](https://nodejs.org/) or `nvm` |
 | [Claude Code](https://docs.claude.com/en/docs/claude-code/setup) | Claude Code plugins | `curl -fsSL https://claude.ai/install.sh \| bash` |
 | [uv](https://docs.astral.sh/uv/) | graphify, agent-reach | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
-| [curl](https://curl.se/) | tokless (it installs the Node.js and uv its tools need) | your package manager |
+| [curl](https://curl.se/) | the one-line install; tokless, if you add it (it installs the Node.js and uv its tools need) | your package manager |
 
 Only git is always required. If a tool is missing, the steps that need it are skipped and listed at the end.
 
@@ -185,6 +214,7 @@ cd agent-skills
 | Option | What it does |
 |---|---|
 | `--agents a,b` | Install to these agents only, using the names in [Supported agents](#supported-agents). Default: every detected agent. |
+| `--with-tokless` | Also install [tokless](#tokless-optional). Off by default. |
 | `--dry-run` | Print the commands without running them. `DRY_RUN=1` does the same. |
 | `-h`, `--help` | Show usage. |
 
@@ -196,9 +226,9 @@ Then **restart your agents** so they load the new skills.
 ### Verify
 
 ```sh
-claude plugin list          # Claude Code: 12 plugins, all enabled
+claude plugin list          # Claude Code: 14 plugins, all enabled
 npx skills ls -g            # every other agent: skills in ~/.agents/skills and the agents linked to them
-tokless doctor              # tokless: what is wired into each agent
+tokless doctor              # only if you used --with-tokless: what is wired into each agent
 ```
 
 Inside an agent, type `/` (or `$` in Codex) to browse the installed skills.
@@ -217,6 +247,8 @@ Most skills load on their own when the task fits. You can also call one by name.
 /caveman:caveman                  switch to terse replies
 /ponytail:ponytail-audit          audit the whole repo
 /design-skills:design-critique    critique a screen or mockup
+/unslop:unslop                    give an AI-looking UI its own character
+/impeccable audit                 check a page for design problems
 /graphify .                       build a knowledge graph of this folder
 ```
 
@@ -257,9 +289,9 @@ npx skills remove -g --skill brainstorming # one skill from every other agent
 npx skills remove -g --all                 # every skill installed with the skills CLI
 ```
 
-graphify and agent-reach also install a CLI. Remove them with `graphify uninstall` and `uv tool uninstall graphifyy agent-reach`.
+graphify and agent-reach also install a CLI, and impeccable keeps its engine in `~/.impeccable`. Remove the first two with `graphify uninstall` and `uv tool uninstall graphifyy agent-reach`, and delete that folder for the third.
 
-`tokless uninstall` removes tokless's wiring and the tools it installed. Update it alone with `tokless update`.
+If you installed tokless, with `--with-tokless` or with an older version of `install.sh` that included it, `tokless uninstall` removes its wiring and the tools it installed. Update it alone with `tokless update`; re-running `install.sh` without `--with-tokless` leaves it as it is.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

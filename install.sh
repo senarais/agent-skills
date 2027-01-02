@@ -7,6 +7,7 @@
 # Options:
 #   --agents a,b   agents to install to, as skills CLI names (claude-code, codex, opencode, gemini-cli, cursor, ...).
 #                  Default: every agent detected on this machine.
+#   --with-tokless also install tokless, which rewires each agent's config to save tokens. Off by default.
 #   --dry-run      print the commands without running them (same as DRY_RUN=1).
 #   -h, --help     show this help.
 #
@@ -28,6 +29,8 @@ MARKETPLACES=(
   therealharpaljadeja/monskills
   helipodapp/mcp
   cuellarfr/design-skills
+  heydamir/unslop
+  alchaincyf/huashu-design
 )
 PLUGINS=(
   superpowers@claude-plugins-official
@@ -42,6 +45,8 @@ PLUGINS=(
   helipod@mcp
   ecc@ecc
   design-skills@design-skills
+  unslop@heydamir
+  huashu-design@huashu-design
 )
 
 # Every other agent: the same skills from the same repos, via the open Agent Skills CLI (https://github.com/vercel-labs/skills).
@@ -57,6 +62,8 @@ SKILL_REPOS=(
   helipodapp/mcp
   affaan-m/ECC
   cuellarfr/design-skills
+  heydamir/unslop
+  alchaincyf/huashu-design
 )
 
 # Agent detection: "skills-CLI-name:config dir that proves it is installed" (same checks the skills CLI uses).
@@ -91,17 +98,20 @@ GRAPHIFY_NATIVE=(claude-code:claude kiro-cli:kiro trae:trae hermes-agent:hermes 
 
 usage() {
   cat <<'EOF'
-Usage: install.sh [--agents a,b] [--dry-run]
+Usage: install.sh [--agents a,b] [--with-tokless] [--dry-run]
   --agents a,b   agents to install to, as skills CLI names (claude-code, codex, opencode, gemini-cli, cursor, ...).
                  Default: every agent detected on this machine.
+  --with-tokless also install tokless, which rewires each agent's config to save tokens. Its full tool set includes
+                 a local proxy that your agents' model traffic goes through. Off by default.
   --dry-run      print the commands without running them (same as DRY_RUN=1).
 EOF
 }
-DRY_RUN=${DRY_RUN:-0}; AGENTS_ARG=""
+DRY_RUN=${DRY_RUN:-0}; AGENTS_ARG=""; TOKLESS=0
 while [ $# -gt 0 ]; do
   case $1 in
     --agents) AGENTS_ARG=${2:-}; shift 2 ;;
     --agents=*) AGENTS_ARG=${1#*=}; shift ;;
+    --with-tokless) TOKLESS=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
@@ -109,7 +119,8 @@ while [ $# -gt 0 ]; do
 done
 
 ok=(); failed=(); skipped=()
-c() { [ -t 1 ] && printf '\033[%sm%s\033[0m' "$1" "$2" || printf '%s' "$2"; }
+COLOR=0; [ -t 1 ] && COLOR=1  # checked here: inside $(c ...) stdout is a pipe, never a terminal
+c() { [ $COLOR = 1 ] && printf '\033[%sm%s\033[0m' "$1" "$2" || printf '%s' "$2"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 ERR=$(mktemp)
 trap 'rm -f "$ERR"' EXIT
@@ -186,10 +197,13 @@ if have npx; then
   # switch to `npx skills add dickwu/apple-design-skill` once upstream is fixed.
   run "skill apple-design" sh -c 't=$(mktemp -d) && git clone -q https://github.com/dickwu/apple-design-skill "$t" \
     && git -C "$t" checkout -q 91e1566 && npx -y skills add "$t" -g -y -a "$@"; s=$?; rm -rf "$t"; exit $s' _ "${AGENTS[@]}"
+  # impeccable: skill only, also in Claude Code. Its plugin adds a hook that runs a downloaded binary at session start,
+  # after every file edit and at the end of each turn, outside the agent's permission prompts. See "Impeccable" in the README.
+  run "skill impeccable"  npx -y skills add pbakaus/impeccable --skill impeccable -g -y -a "${AGENTS[@]}"
   run "skill find-skills" npx -y skills add vercel-labs/skills --skill find-skills -g -y -a "${AGENTS[@]}"
   run "skill playwright"  npx -y skills add openai/skills --skill playwright -g -y -a "${AGENTS[@]}"
 else
-  skip "apple-design, find-skills, playwright" "needs Node.js (npx)"
+  skip "apple-design, impeccable, find-skills, playwright" "needs Node.js (npx)"
 fi
 
 if have npm && have npx; then
@@ -221,16 +235,19 @@ else
   skip "graphify, agent-reach" "needs uv: https://docs.astral.sh/uv/"
 fi
 
+# Only with --with-tokless: it changes how the agents run (config, hooks, a local proxy for model traffic).
 # tokless wires token-saving tools (rtk, codegraph, context-mode, headroom, projectmem, rule blocks) into each
 # agent's own config. Its agent ids differ from the skills CLI names; agents it does not know are skipped.
 TOKLESS_IDS=(claude-code:claude codex:codex opencode:opencode cursor:cursor github-copilot:copilot amp:amp
   droid:droid cline:cline kilo:kilo pi:pi)
 tk=()
-for a in "${AGENTS[@]}"; do
-  id=""
-  for e in "${TOKLESS_IDS[@]}"; do [ "${e%%:*}" = "$a" ] && id=${e#*:}; done
-  if [ -n "$id" ]; then tk+=("$id"); else skip "tokless → $a" "tokless does not support $a"; fi
-done
+if [ $TOKLESS = 1 ]; then
+  for a in "${AGENTS[@]}"; do
+    id=""
+    for e in "${TOKLESS_IDS[@]}"; do [ "${e%%:*}" = "$a" ] && id=${e#*:}; done
+    if [ -n "$id" ]; then tk+=("$id"); else skip "tokless → $a" "tokless does not support $a"; fi
+  done
+fi
 if [ ${#tk[@]} -eq 0 ]; then
   :
 elif ! have curl; then
